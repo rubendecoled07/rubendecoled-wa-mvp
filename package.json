@@ -5,6 +5,7 @@
   "main": "index.js",
   "scripts": {
     "dev": "tsx watch src/index.ts",
+    "start": "tsx src/index.ts",
     "check:knowledge": "tsx src/scripts/check-knowledge.ts",
     "check:supabase": "tsx src/scripts/check-supabase.ts",
     "check:gemini": "tsx src/scripts/check-gemini.ts",
