@@ -1,0 +1,30 @@
+{
+  "name": "rubendecoled-wa-mvp",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "check:knowledge": "tsx src/scripts/check-knowledge.ts",
+    "check:supabase": "tsx src/scripts/check-supabase.ts",
+    "check:gemini": "tsx src/scripts/check-gemini.ts",
+    "test:gemini": "tsx src/scripts/test-gemini.ts",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "@google/genai": "^3.6.1",
+    "@supabase/supabase-js": "^2.119.2",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.6",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  }
+}
