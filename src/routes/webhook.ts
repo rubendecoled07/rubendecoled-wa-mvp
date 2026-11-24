@@ -1,7 +1,10 @@
 import { Router, Request, Response } from 'express';
 import { supabase } from '../lib/supabase';
 import { generateGeminiReply } from '../lib/gemini';
-import { sendWhatsAppMessage } from '../lib/whatsapp';
+import {
+  sendWhatsAppMessage,
+  sendWhatsAppMenu,
+} from '../lib/whatsapp';
 
 const router = Router();
 
@@ -12,7 +15,7 @@ type ChatMessage = {
 
 /**
  * GET /webhook
- * Verificación del webhook de Meta WhatsApp Business.
+ * Verificación del webhook de Meta.
  */
 router.get('/', (req: Request, res: Response) => {
   const mode = req.query['hub.mode'];
@@ -21,27 +24,23 @@ router.get('/', (req: Request, res: Response) => {
 
   const verifyToken = process.env.META_VERIFY_TOKEN;
 
-  console.log(
-    'Diagnóstico seguro:',
-    'modo =', mode,
-    '| token del servidor existe =', Boolean(verifyToken),
-    '| longitud servidor =', verifyToken?.length ?? 0,
-    '| longitud recibida =', typeof token === 'string' ? token.length : 0,
-    '| coincide =', token === verifyToken
-  );
-
-  if (mode === 'subscribe' && token === verifyToken) {
+  if (
+    verifyToken &&
+    mode === 'subscribe' &&
+    token === verifyToken
+  ) {
     console.log('Webhook verificado correctamente.');
     res.status(200).send(challenge);
-  } else {
-    console.warn('Fallo en la verificación del webhook: token incorrecto.');
-    res.sendStatus(403);
+    return;
   }
+
+  console.warn('Fallo en la verificación del webhook.');
+  res.sendStatus(403);
 });
 
 /**
  * POST /webhook
- * Recibe notificaciones de mensajes entrantes de WhatsApp.
+ * Recibe mensajes de texto y respuestas de los botones.
  */
 router.post('/', async (req: Request, res: Response) => {
   res.sendStatus(200);
@@ -52,38 +51,89 @@ router.post('/', async (req: Request, res: Response) => {
     if (body?.object !== 'whatsapp_business_account') return;
 
     const entry = body?.entry?.[0];
-    const changes = entry?.changes?.[0];
-    const value = changes?.value;
-    const messages = value?.messages;
+    const change = entry?.changes?.[0];
+    const value = change?.value;
+    const message = value?.messages?.[0];
 
-    if (!messages || messages.length === 0) return;
+    if (!message) return;
 
-    const message = messages[0];
+    const senderPhone = message.from;
 
-    if (message.type !== 'text') {
+    if (!senderPhone) return;
+
+    let incomingText = '';
+    let selectedButtonId = '';
+
+    // Mensajes escritos por el usuario.
+    if (message.type === 'text') {
+      incomingText = message.text?.body?.trim() ?? '';
+    }
+
+    // Pulsaciones de los botones del menú.
+    else if (
+      message.type === 'interactive' &&
+      message.interactive?.type === 'button_reply'
+    ) {
+      const buttonReply = message.interactive.button_reply;
+
+      selectedButtonId = buttonReply?.id ?? '';
+      incomingText = buttonReply?.title?.trim() ?? '';
+
+      switch (selectedButtonId) {
+        case 'menu_servicios':
+          incomingText = 'Quiero información sobre vuestros servicios.';
+          break;
+
+        case 'menu_presupuesto':
+          incomingText = 'Quiero solicitar un presupuesto.';
+          break;
+
+        case 'menu_contacto':
+          incomingText = 'Quiero contactar con Rubén.';
+          break;
+
+        default:
+          console.log('Botón no reconocido.');
+          return;
+      }
+    } else {
       console.log(`Tipo de mensaje no soportado: ${message.type}`);
       return;
     }
 
-    const senderPhone = message.from;
-    const incomingText = message.text?.body;
+    if (!incomingText) return;
 
-    if (!senderPhone || !incomingText) return;
+    const normalizedText = incomingText.toLowerCase();
 
-    console.log(`Mensaje recibido de ${senderPhone}: ${incomingText}`);
+    // El menú no necesita consultar a Gemini.
+    if (
+      normalizedText === 'menu' ||
+      normalizedText === 'menú'
+    ) {
+      await sendWhatsAppMenu(senderPhone);
+      console.log('Menú enviado por WhatsApp.');
+      return;
+    }
 
-    // 1. Guardar o actualizar el contacto en Supabase
-    const { data: contactData, error: contactError } = await supabase
-      .from('contacts')
-      .upsert(
-        { phone_number: senderPhone },
-        { onConflict: 'phone_number', ignoreDuplicates: false }
-      )
-      .select('id')
-      .single();
+    // 1. Guardar o actualizar el contacto.
+    const { data: contactData, error: contactError } =
+      await supabase
+        .from('contacts')
+        .upsert(
+          { phone_number: senderPhone },
+          {
+            onConflict: 'phone_number',
+            ignoreDuplicates: false,
+          }
+        )
+        .select('id')
+        .single();
 
     if (contactError) {
-      console.error('Error al guardar el contacto:', contactError.message);
+      console.error(
+        'Error al guardar el contacto:',
+        contactError.message
+      );
       return;
     }
 
@@ -94,13 +144,15 @@ router.post('/', async (req: Request, res: Response) => {
       return;
     }
 
-    // 2. Buscar una conversación existente para este contacto
-    const { data: existingConversation, error: existingConversationError } =
-      await supabase
-        .from('conversations')
-        .select('id')
-        .eq('contact_id', contactId)
-        .maybeSingle();
+    // 2. Buscar o crear la conversación.
+    const {
+      data: existingConversation,
+      error: existingConversationError,
+    } = await supabase
+      .from('conversations')
+      .select('id')
+      .eq('contact_id', contactId)
+      .maybeSingle();
 
     if (existingConversationError) {
       console.error(
@@ -115,20 +167,23 @@ router.post('/', async (req: Request, res: Response) => {
     if (existingConversation) {
       conversationId = existingConversation.id;
     } else {
-      const { data: newConversation, error: conversationError } =
-        await supabase
-          .from('conversations')
-          .insert({
-            contact_id: contactId,
-            status: 'open',
-          })
-          .select('id')
-          .single();
+      const {
+        data: newConversation,
+        error: conversationError,
+      } = await supabase
+        .from('conversations')
+        .insert({
+          contact_id: contactId,
+          status: 'open',
+        })
+        .select('id')
+        .single();
 
-      if (conversationError) {
+      if (conversationError || !newConversation) {
         console.error(
-          'Error al guardar la conversación:',
-          conversationError.message
+          'Error al crear la conversación:',
+          conversationError?.message ??
+            'No se recibió la conversación creada.'
         );
         return;
       }
@@ -136,35 +191,16 @@ router.post('/', async (req: Request, res: Response) => {
       conversationId = newConversation.id;
     }
 
-    console.log(
-      `Contacto ID: ${contactId} | Conversación ID: ${conversationId}`
-    );
-
-    // 3. Guardar el mensaje del cliente
-    const { error: saveIncomingMessageError } = await supabase
+    // 3. Obtener el historial antes de guardar el mensaje actual.
+    const {
+      data: previousMessages,
+      error: previousMessagesError,
+    } = await supabase
       .from('messages')
-      .insert({
-        conversation_id: conversationId,
-        role: 'user',
-        content: incomingText,
-      });
-
-    if (saveIncomingMessageError) {
-      console.error(
-        'Error al guardar el mensaje del cliente:',
-        saveIncomingMessageError.message
-      );
-      return;
-    }
-
-    // 4. Obtener los últimos 10 mensajes anteriores
-    const { data: previousMessages, error: previousMessagesError } =
-      await supabase
-        .from('messages')
-        .select('role, content')
-        .eq('conversation_id', conversationId)
-        .order('created_at', { ascending: false })
-        .limit(10);
+      .select('role, content')
+      .eq('conversation_id', conversationId)
+      .order('created_at', { ascending: false })
+      .limit(10);
 
     if (previousMessagesError) {
       console.error(
@@ -174,46 +210,86 @@ router.post('/', async (req: Request, res: Response) => {
       return;
     }
 
-    const conversationHistory: ChatMessage[] = (previousMessages ?? [])
-      .reverse()
-      .map((item) => ({
-        role: item.role as 'user' | 'assistant',
-        content: item.content,
-      }));
+    const conversationHistory: ChatMessage[] =
+      (previousMessages ?? [])
+        .reverse()
+        .map((item) => ({
+          role: item.role as 'user' | 'assistant',
+          content: item.content,
+        }));
 
-    // 5. Generar la respuesta con Gemini
-    console.log('Generando respuesta con Gemini...');
+    // 4. Guardar el mensaje actual del cliente.
+    const { error: saveIncomingMessageError } =
+      await supabase
+        .from('messages')
+        .insert({
+          conversation_id: conversationId,
+          role: 'user',
+          content: incomingText,
+        });
 
-    let generatedReply: string;
-
-    try {
-      generatedReply = await generateGeminiReply(
-        incomingText,
-        conversationHistory
+    if (saveIncomingMessageError) {
+      console.error(
+        'Error al guardar el mensaje del cliente:',
+        saveIncomingMessageError.message
       );
-
-      console.log('Respuesta generada por Gemini:');
-      console.log(generatedReply);
-    } catch (geminiError) {
-      const errorMessage =
-        geminiError instanceof Error
-          ? geminiError.message
-          : String(geminiError);
-
-      console.error('Gemini no pudo generar una respuesta:', errorMessage);
-
-      generatedReply =
-        'Gracias por tu mensaje. En este momento estamos experimentando una incidencia temporal. Inténtalo de nuevo en unos minutos.';
+      return;
     }
 
-    // 6. Guardar la respuesta del asistente
-    const { error: saveAssistantMessageError } = await supabase
-      .from('messages')
-      .insert({
-        conversation_id: conversationId,
-        role: 'assistant',
-        content: generatedReply,
-      });
+    // 5. Preparar la respuesta.
+    let generatedReply: string;
+
+    if (selectedButtonId === 'menu_presupuesto') {
+      generatedReply =
+        'Para orientarte con un presupuesto, cuéntame qué trabajo necesitas, ' +
+        'en qué localidad se realizaría y las medidas aproximadas, si las tienes. ' +
+        'El presupuesto definitivo deberá confirmarlo Rubén.';
+    } else if (selectedButtonId === 'menu_contacto') {
+      generatedReply =
+        'Estás hablando con el asistente automático. ' +
+        'Puedes dejar tu nombre y el motivo de tu consulta para que queden ' +
+        'registrados en esta conversación. ' +
+        'Este botón todavía no envía un aviso a Rubén ni transfiere el chat a una persona.';
+    } else {
+      try {
+        console.log('Generando respuesta con Gemini...');
+
+        generatedReply = await generateGeminiReply(
+          incomingText,
+          conversationHistory
+        );
+      } catch (geminiError) {
+        const errorMessage =
+          geminiError instanceof Error
+            ? geminiError.message
+            : String(geminiError);
+
+        console.error(
+          'Gemini no pudo generar una respuesta:',
+          errorMessage
+        );
+
+        generatedReply =
+          'Gracias por tu mensaje. En este momento estamos ' +
+          'experimentando una incidencia temporal. ' +
+          'Inténtalo de nuevo en unos minutos.';
+      }
+    }
+
+    // 6. Enviar la respuesta por WhatsApp.
+    await sendWhatsAppMessage(senderPhone, generatedReply);
+
+    console.log('Respuesta enviada por WhatsApp.');
+
+    // 7. Guardar la respuesta después de enviarla.
+    const { error: saveAssistantMessageError } =
+      await supabase
+        .from('messages')
+        .insert({
+          conversation_id: conversationId,
+          role: 'assistant',
+          content: generatedReply,
+        });
 
     if (saveAssistantMessageError) {
       console.error(
@@ -221,17 +297,15 @@ router.post('/', async (req: Request, res: Response) => {
         saveAssistantMessageError.message
       );
     }
+  } catch (error: unknown) {
+    const errorMessage =
+      error instanceof Error
+        ? error.message
+        : String(error);
 
-    // 7. Enviar la respuesta por WhatsApp
-    console.log('Enviando respuesta por WhatsApp...');
-
-    await sendWhatsAppMessage(senderPhone, generatedReply);
-
-    console.log('Respuesta enviada por WhatsApp.');
-  } catch (err: any) {
     console.error(
       'Error inesperado en el webhook:',
-      err?.message || String(err)
+      errorMessage
     );
   }
 });
