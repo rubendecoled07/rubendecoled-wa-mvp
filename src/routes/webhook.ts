@@ -240,10 +240,12 @@ router.post('/', async (req: Request, res: Response) => {
     let generatedReply: string;
 
     if (selectedButtonId === 'menu_presupuesto') {
-      generatedReply =
-        'Para orientarte con un presupuesto, cuéntame qué trabajo necesitas, ' +
-        'en qué localidad se realizaría y las medidas aproximadas, si las tienes. ' +
-        'El presupuesto definitivo deberá confirmarlo Rubén.';
+  generatedReply =
+    '¡Claro! Para empezar, cuéntame:\n\n' +
+    '• ¿Qué tipo de servicio necesitas?\n' +
+    '• ¿Dónde se realizaría?\n' +
+    '• ¿Para qué fecha lo necesitas? Si todavía no lo tienes decidido, no pasa nada.\n\n' +
+    'Después te haré unas preguntas más concretas según el servicio que elijas.';
     } else if (selectedButtonId === 'menu_contacto') {
       generatedReply =
         'Estás hablando con el asistente automático. ' +
