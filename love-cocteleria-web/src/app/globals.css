@@ -1,0 +1,65 @@
+@import "tailwindcss";
+
+:root {
+  --bg-obsidian: #0b0b0c;
+  --bg-charcoal: #141417;
+  --bg-emerald: #0f3d2e;
+  --bg-cream: #faf7f2;
+  --bg-sand: #f1eae0;
+  --text-cream: #faf7f2;
+  --text-muted-light: #d6cec2;
+  --text-obsidian: #121214;
+  --text-muted-dark: #544e46;
+  --gold-soft: #d4af37;
+  --gold-light: #e7cb73;
+  --emerald-accent: #1c6e52;
+}
+
+@theme inline {
+  --color-obsidian: var(--bg-obsidian);
+  --color-charcoal: var(--bg-charcoal);
+  --color-emerald-deep: var(--bg-emerald);
+  --color-emerald-accent: var(--emerald-accent);
+  --color-cream: var(--bg-cream);
+  --color-sand: var(--bg-sand);
+  --color-gold: var(--gold-soft);
+  --color-gold-light: var(--gold-light);
+  --font-serif: var(--font-cormorant), Georgia, serif;
+  --font-sans: var(--font-jakarta), system-ui, -apple-system, sans-serif;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--bg-obsidian);
+  color: var(--text-cream);
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+}
+
+/* Subtle tropical botanical radial ambiance */
+.bg-tropical-glow {
+  background-image:
+    radial-gradient(circle at 15% 20%, rgba(15, 61, 46, 0.35), transparent 45%),
+    radial-gradient(circle at 85% 75%, rgba(212, 175, 55, 0.12), transparent 45%);
+}
+
+.gold-hairline {
+  border-color: rgba(212, 175, 55, 0.25);
+}
+
+@keyframes floatSlow {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+.animate-float-slow {
+  animation: floatSlow 4s ease-in-out infinite;
+}
