@@ -1,3 +1,7 @@
+export const SITE_URL = (
+  process.env.NEXT_PUBLIC_SITE_URL || "https://love-cocteleria-web.vercel.app"
+).replace(/\/$/, "");
+
 export const SITE_CONFIG = {
   name: "LOVE COCTELERÍA",
   shortName: "Love Coctelería",
@@ -7,7 +11,6 @@ export const SITE_CONFIG = {
   phoneDisplay: "+34 632 985 492",
   phoneRaw: "34632985492",
   whatsappBaseUrl: "https://wa.me/34632985492",
-  siteUrl: (process.env.NEXT_PUBLIC_SITE_URL || "https://lovecocteleria.es").replace(/\/$/, ""),
   primaryMarket: "Sevilla y provincia",
   otherProvinces: ["Córdoba", "Cádiz", "Huelva", "Granada", "Málaga"] as const,
   allProvinces: ["Sevilla", "Córdoba", "Cádiz", "Huelva", "Granada", "Málaga"] as const,

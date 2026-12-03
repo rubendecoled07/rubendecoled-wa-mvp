@@ -5,7 +5,7 @@ import { Footer } from "@/components/Footer";
 import { Navbar } from "@/components/Navbar";
 import { WhatsAppFloat } from "@/components/WhatsAppFloat";
 import { PROVISIONAL_MEDIA } from "@/data/media";
-import { SITE_CONFIG } from "@/data/site";
+import { SITE_CONFIG, SITE_URL } from "@/data/site";
 import "./globals.css";
 
 const cormorant = Cormorant_Garamond({
@@ -24,7 +24,7 @@ const jakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(SITE_CONFIG.siteUrl),
+  metadataBase: new URL(SITE_URL),
 
   title: {
     default: "Stands de Coctelería para Bodas y Eventos en Sevilla | Love Coctelería",

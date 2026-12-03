@@ -20,6 +20,6 @@ npm run dev
 
 1. Sube la carpeta `love-cocteleria-web` a un repositorio de GitHub (o importa el proyecto directamente en Vercel).
 2. En **Vercel** (recomendado para Next.js), selecciona `love-cocteleria-web` como **Root Directory**.
-3. Configura la variable de entorno `NEXT_PUBLIC_SITE_URL` con tu dominio definitivo (por ejemplo, `https://lovecocteleria.es`) para que las URLs canónicas, Open Graph, `sitemap.xml` y `robots.txt` apunten al dominio real.
+3. La URL base de producción es `https://love-cocteleria-web.vercel.app`. Cuando conectes un dominio propio, configura la variable de entorno `NEXT_PUBLIC_SITE_URL` para que las URLs canónicas, Open Graph, los datos JSON-LD, `sitemap.xml` y `robots.txt` apunten al dominio definitivo.
 4. En **Settings → Domains** de Vercel, añade tu dominio propio y actualiza los registros DNS (`A` / `CNAME`) en tu proveedor de dominio según indique Vercel.
 5. Sustituye las imágenes provisionales siguiendo [`FOTOS_PROVISIONALES.md`](FOTOS_PROVISIONALES.md).

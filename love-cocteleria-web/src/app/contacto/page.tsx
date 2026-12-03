@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { MapPin, MessageCircle, Phone, Sparkles } from "lucide-react";
 import { ContactForm } from "@/components/ContactForm";
 import { JsonLd } from "@/components/JsonLd";
-import { buildWhatsAppUrl, SITE_CONFIG, WHATSAPP_MESSAGES } from "@/data/site";
+import { buildWhatsAppUrl, SITE_CONFIG, SITE_URL, WHATSAPP_MESSAGES } from "@/data/site";
 
 export const metadata: Metadata = {
   title: {
@@ -26,7 +26,7 @@ export default function ContactoPage() {
     "@context": "https://schema.org",
     "@type": "ContactPage",
     name: "Contacto y Reservas Love Coctelería",
-    url: `${SITE_CONFIG.siteUrl}/contacto`,
+    url: `${SITE_URL}/contacto`,
     mainEntity: {
       "@type": "LocalBusiness",
       name: SITE_CONFIG.name,

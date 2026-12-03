@@ -25,6 +25,7 @@ import {
   buildWhatsAppUrl,
   RECOMMENDED_CTAS,
   SITE_CONFIG,
+  SITE_URL,
   WHATSAPP_MESSAGES,
 } from "@/data/site";
 
@@ -83,10 +84,10 @@ export default function HomePage() {
     name: SITE_CONFIG.name,
     description:
       "Servicio de stands de coctelería para bodas, celebraciones privadas y eventos corporativos en Sevilla y Andalucía.",
-    url: SITE_CONFIG.siteUrl,
+    url: SITE_URL,
     telephone: "+34 632 985 492",
     slogan: SITE_CONFIG.motto,
-    image: `${SITE_CONFIG.siteUrl}${PROVISIONAL_MEDIA.heroInicio.src}`,
+    image: `${SITE_URL}${PROVISIONAL_MEDIA.heroInicio.src}`,
     areaServed: SITE_CONFIG.allProvinces.map((province) => ({
       "@type": "AdministrativeArea",
       name: province,
@@ -100,7 +101,7 @@ export default function HomePage() {
           itemOffered: {
             "@type": "Service",
             name: "Mojito Bar para Bodas y Eventos en Sevilla",
-            url: `${SITE_CONFIG.siteUrl}/mojito-bar`,
+            url: `${SITE_URL}/mojito-bar`,
           },
         },
         {
@@ -108,7 +109,7 @@ export default function HomePage() {
           itemOffered: {
             "@type": "Service",
             name: "Stand de Carta de Cócteles para Bodas y Eventos en Sevilla",
-            url: `${SITE_CONFIG.siteUrl}/carta-de-cocteles`,
+            url: `${SITE_URL}/carta-de-cocteles`,
           },
         },
       ],
