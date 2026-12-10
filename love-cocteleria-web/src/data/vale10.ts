@@ -1,0 +1,1 @@
+export const VALE10_KEY_PHRASE = "Mi evento se merece un bartender";
