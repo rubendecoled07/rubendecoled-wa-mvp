@@ -1,6 +1,6 @@
-
 import type { Metadata } from "next";
 import { Cormorant_Garamond, Plus_Jakarta_Sans } from "next/font/google";
+import { GoogleTagManager } from "@next/third-parties/google";
 import { Footer } from "@/components/Footer";
 import { Navbar } from "@/components/Navbar";
 import { WhatsAppFloat } from "@/components/WhatsAppFloat";
@@ -67,6 +67,7 @@ export default function RootLayout({
       lang="es"
       className={`${cormorant.variable} ${jakarta.variable} h-full antialiased`}
     >
+      <GoogleTagManager gtmId="GTM-T33TRJRM" />
       <body className="min-h-full flex flex-col bg-[#0B0B0C] text-[#FAF7F2] selection:bg-[#D4AF37] selection:text-[#0B0B0C]">
         <Navbar />
         <main className="flex-1">{children}</main>
